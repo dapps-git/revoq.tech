@@ -56,6 +56,15 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
+// Support cPanel / reverse-proxy subpath mounting (e.g. https://tweaki.pw/revoq_backend)
+const basePath = (process.env.BASE_PATH || '/revoq_backend').replace(/\/$/, '');
+app.use((req, res, next) => {
+  if (basePath && req.url.startsWith(basePath)) {
+    req.url = req.url.slice(basePath.length) || '/';
+  }
+  next();
+});
+
 app.use((req, res, next) => {
   console.log(`${req.method} ${req.url} - Body:`, req.body);
   next();
