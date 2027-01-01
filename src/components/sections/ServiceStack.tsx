@@ -5,7 +5,7 @@ import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import Link from "@/components/ui/LocalLink";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { serviceImages } from "@/lib/images";
+import { useDynamicServices } from "@/lib/useDynamicServices";
 import { gsap, useGSAP, MOTION_OK } from "@/lib/gsap";
 import type { ServiceSlug } from "@/lib/site";
 import SectionLabel from "@/components/ui/SectionLabel";
@@ -27,6 +27,7 @@ const surfaces = [
  */
 export default function ServiceStack({ index = "02" }: { index?: string }) {
   const { c } = useLanguage();
+  const services = useDynamicServices();
   const s = c.servicesSection;
   const root = useRef<HTMLDivElement>(null);
 
@@ -85,8 +86,7 @@ export default function ServiceStack({ index = "02" }: { index?: string }) {
         </div>
 
         <div ref={root} className="mt-12 md:mt-20">
-          {c.services.map((service, i) => {
-            const slug = service.slug as ServiceSlug;
+          {services.map((service, i) => {
             const num = String(i + 1).padStart(2, "0");
             return (
               <article
@@ -140,14 +140,16 @@ export default function ServiceStack({ index = "02" }: { index?: string }) {
 
                     <div data-stack-photo className="relative h-44 overflow-hidden rounded-[1.1rem] shadow-[0_30px_60px_-30px_rgba(13,4,60,0.6)] sm:h-56 lg:col-span-5 lg:h-auto lg:min-h-[14rem] lg:self-end lg:rotate-[-2.5deg] lg:rtl:rotate-[2.5deg]">
                       <Image
-                        src={serviceImages[slug]}
-                        alt=""
+                        src={service.image}
+                        alt={service.title}
                         fill
                         sizes="(min-width: 1024px) 40vw, 100vw"
                         className="object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-tr from-brand-deep/50 via-transparent to-transparent" />
-                      <SiteMock kind={slug} className="absolute -bottom-[8%] -end-[4%] w-[66%]" />
+                      {service.isBuiltInSlug && (
+                        <SiteMock kind={service.slug as ServiceSlug} className="absolute -bottom-[8%] -end-[4%] w-[66%]" />
+                      )}
                     </div>
                   </div>
 

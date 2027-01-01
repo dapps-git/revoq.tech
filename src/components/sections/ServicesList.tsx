@@ -4,13 +4,14 @@ import Link from "@/components/ui/LocalLink";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { serviceImages } from "@/lib/images";
+import { useDynamicServices } from "@/lib/useDynamicServices";
 import SectionLabel from "@/components/ui/SectionLabel";
 import SplitHeading from "@/components/motion/SplitHeading";
 import Reveal from "@/components/motion/Reveal";
 
 export default function ServicesList({ index = "03" }: { index?: string }) {
   const { c } = useLanguage();
+  const services = useDynamicServices();
   const s = c.servicesSection;
 
   return (
@@ -30,8 +31,12 @@ export default function ServicesList({ index = "03" }: { index?: string }) {
           </Reveal>
         </div>
 
-        <Reveal stagger={0.08} className="mt-12 border-t border-line md:mt-20">
-          {c.services.map((service, i) => (
+        <Reveal
+          key={services.map((s) => s.slug).join("|")}
+          stagger={0.08}
+          className="mt-12 border-t border-line md:mt-20"
+        >
+          {services.map((service, i) => (
             <Link
               key={service.slug}
               href={`/service/${service.slug}`}
@@ -56,7 +61,7 @@ export default function ServicesList({ index = "03" }: { index?: string }) {
               {/* Photo */}
               <div className="relative col-span-3 row-start-2 aspect-[16/10] overflow-hidden rounded-[1.1rem] bg-mist md:col-span-3 md:col-start-9 md:row-start-1 md:aspect-[4/3] md:rounded-[1.25rem]">
                 <Image
-                  src={serviceImages[service.slug]}
+                  src={service.image}
                   alt={service.title}
                   fill
                   sizes="(min-width: 768px) 25vw, 100vw"

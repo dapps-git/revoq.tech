@@ -3,23 +3,28 @@
 import Link from "@/components/ui/LocalLink";
 import { ArrowUpRight } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useDynamicServices } from "@/lib/useDynamicServices";
 import Reveal from "@/components/motion/Reveal";
-import type { ServiceSlug } from "@/lib/site";
 
 type ServiceCardsProps = {
-  exclude?: ServiceSlug;
+  exclude?: string;
   /** Show deliverables preview inside each card. */
   detailed?: boolean;
 };
 
 export default function ServiceCards({ exclude, detailed = false }: ServiceCardsProps) {
   const { c } = useLanguage();
-  const list = c.services.filter((s) => s.slug !== exclude);
+  const services = useDynamicServices();
+  const list = services.filter((s) => s.slug !== exclude);
 
   return (
-    <Reveal stagger={0.1} className="grid gap-4 md:grid-cols-2 lg:gap-5">
+    <Reveal
+      key={list.map((s) => s.slug).join("|")}
+      stagger={0.1}
+      className="grid gap-4 md:grid-cols-2 lg:gap-5"
+    >
       {list.map((s) => {
-        const index = c.services.findIndex((x) => x.slug === s.slug) + 1;
+        const index = services.findIndex((x) => x.slug === s.slug) + 1;
         return (
           <Link
             key={s.slug}

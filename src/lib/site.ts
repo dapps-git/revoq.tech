@@ -12,9 +12,9 @@ export const site = {
   instagram: "https://www.instagram.com/revoq_technologies/",
   instagramHandle: "@revoq_technologies",
   /** Digits only, with country code. Override with NEXT_PUBLIC_WHATSAPP. */
-  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "919947400278",
+  whatsapp: process.env.NEXT_PUBLIC_WHATSAPP ?? "919746804805",
   /** Human-readable version of the WhatsApp / phone number. */
-  phoneDisplay: process.env.NEXT_PUBLIC_PHONE_DISPLAY ?? "+91 99474 00278",
+  phoneDisplay: process.env.NEXT_PUBLIC_PHONE_DISPLAY ?? "+91 97468 04805",
   /** Optional: e.g. hello@yourdomain.com */
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "info@revoqtechnologies.com",
 } as const;

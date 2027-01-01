@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "@/components/ui/LocalLink";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, ExternalLink } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import type { ServiceSlug } from "@/lib/site";
+import { useDynamicServices } from "@/lib/useDynamicServices";
+import { BACKEND_URL, resolveBackendImage } from "@/lib/backend";
 import PageHero from "@/components/sections/PageHero";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Reveal from "@/components/motion/Reveal";
@@ -13,13 +15,52 @@ import ServiceCards from "@/components/sections/ServiceCards";
 import CtaBand from "@/components/sections/CtaBand";
 import ButtonLink from "@/components/ui/ButtonLink";
 import ParallaxImage from "@/components/ui/ParallaxImage";
-import { serviceImages } from "@/lib/images";
 
-export default function ServiceDetailView({ slug }: { slug: ServiceSlug }) {
-  const { c } = useLanguage();
-  const service = c.services.find((s) => s.slug === slug);
+type WorkDoc = {
+  _id: string;
+  title: string;
+  category: string;
+  image: string;
+  mobileImage?: string;
+  laptopImage?: string;
+  link?: string;
+  description?: string;
+};
+
+export default function ServiceDetailView({ slug }: { slug: string }) {
+  const { c, language } = useLanguage();
+  const services = useDynamicServices(true);
+  const service = services.find((s) => s.slug === slug);
+  const [works, setWorks] = useState<WorkDoc[]>([]);
+  const [worksLoaded, setWorksLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!service) return;
+    let active = true;
+    fetch(`${BACKEND_URL}/api/works`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!active || !Array.isArray(data)) return;
+        const targetTitle = service.title.toLowerCase().trim();
+        const targetSlug = service.slug.toLowerCase().trim();
+        const filtered = data.filter((w: WorkDoc) => {
+          const cat = (w.category || "").toLowerCase().trim();
+          return cat === targetTitle || cat === targetSlug;
+        });
+        setWorks(filtered);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setWorksLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [service?.title, service?.slug]);
+
   if (!service) return null;
   const d = c.serviceDetail;
+  const isAr = language === "ar";
 
   return (
     <>
@@ -40,12 +81,18 @@ export default function ServiceDetailView({ slug }: { slug: ServiceSlug }) {
           </Link>
         }
       >
-        <ButtonLink href="/contact">{d.ctaButton}</ButtonLink>
+        <div className="flex flex-wrap items-center gap-3">
+          <ButtonLink href="/contact">{d.ctaButton}</ButtonLink>
+          <a href="#service-works" className="btn btn-outline">
+            {isAr ? "شاهد أعمالنا" : "View Work"}
+            <ArrowUpRight className="arrow size-4 rtl:-scale-x-100" aria-hidden />
+          </a>
+        </div>
       </PageHero>
 
       <section className="shell pb-2 md:pb-4">
         <ParallaxImage
-          src={serviceImages[slug]}
+          src={service.image}
           alt={service.title}
           priority
           sizes="100vw"
@@ -58,7 +105,7 @@ export default function ServiceDetailView({ slug }: { slug: ServiceSlug }) {
           <div className="lg:col-span-5">
             <SectionHeader eyebrow={service.title} title={d.deliverablesTitle} />
           </div>
-          <Reveal stagger={0.08} className="lg:col-span-7">
+          <Reveal key={service.slug} stagger={0.08} className="lg:col-span-7">
             {service.deliverables.map((item, i) => (
               <div
                 key={item}
@@ -77,11 +124,82 @@ export default function ServiceDetailView({ slug }: { slug: ServiceSlug }) {
         </div>
       </section>
 
+      {/* Portfolio Works under this Service */}
+      <section id="service-works" className="section border-t border-line bg-white">
+        <div className="shell">
+          <SectionHeader
+            eyebrow={isAr ? "أعمالنا" : "Selected Work"}
+            title={isAr ? `مشاريع ${service.title}` : `${service.title} Work`}
+            className="mb-10 md:mb-14"
+          />
+
+          {!worksLoaded ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="aspect-[4/3] animate-pulse rounded-[1.5rem] bg-mist"
+                />
+              ))}
+            </div>
+          ) : works.length === 0 ? (
+            <div className="rounded-[1.5rem] border border-dashed border-line bg-mist/40 p-10 text-center text-sm text-muted">
+              {isAr
+                ? "لا توجد مشاريع مضافة لهذه الخدمة بعد."
+                : `No portfolio works added under ${service.title} yet.`}
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {works.map((work) => (
+                <div
+                  key={work._id}
+                  className="group flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-white p-5 transition duration-500 hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_28px_60px_-30px_rgba(104,22,191,0.3)]"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-mist">
+                    <img
+                      src={resolveBackendImage(work.image)}
+                      alt={work.title}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="mt-5 flex flex-1 flex-col justify-between">
+                    <div>
+                      <span className="inline-block rounded-full bg-brand-tint px-3 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-brand">
+                        {work.category}
+                      </span>
+                      <h3 className="mt-2.5 text-xl font-bold text-ink">{work.title}</h3>
+                      {work.description && (
+                        <p className="mt-2 line-clamp-3 text-sm text-muted">{work.description}</p>
+                      )}
+                    </div>
+                    {work.link && (
+                      <a
+                        href={work.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+                      >
+                        {isAr ? "زيارة المشروع" : "Visit Live Project"}
+                        <ExternalLink className="size-3.5" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       <div className="bg-mist">
         <Process />
       </div>
 
-      <Faq title={d.faqTitle} eyebrow="FAQ" items={service.faqs} />
+      <Faq
+        title={d.faqTitle}
+        eyebrow="FAQ"
+        items={service.faqs.length > 0 ? [...service.faqs] : undefined}
+      />
 
       <section className="section bg-mist !py-16 md:!py-24">
         <div className="shell">
@@ -90,7 +208,7 @@ export default function ServiceDetailView({ slug }: { slug: ServiceSlug }) {
         </div>
       </section>
 
-      <CtaBand title={d.ctaTitle} accent="" text={d.ctaText} button={d.ctaButton} />
+      <CtaBand />
     </>
   );
 }

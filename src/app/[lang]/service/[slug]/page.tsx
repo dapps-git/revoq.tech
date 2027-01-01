@@ -4,12 +4,25 @@ import ServiceDetailView from "@/components/views/ServiceDetailView";
 import JsonLd from "@/components/seo/JsonLd";
 import { content } from "@/lib/content";
 import { absoluteUrl, isLanguage, localePath, pageMetadata } from "@/lib/seo";
-import { languages, serviceSlugs, site, type ServiceSlug } from "@/lib/site";
+import { languages, serviceSlugs, site } from "@/lib/site";
 
 type Params = Promise<{ lang: string; slug: string }>;
 
-const isSlug = (slug: string): slug is ServiceSlug =>
-  (serviceSlugs as readonly string[]).includes(slug);
+const BACKEND_URL = (
+  process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
+async function fetchBackendService(slug: string) {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/services/${encodeURIComponent(slug)}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
 export function generateStaticParams() {
   return languages.flatMap((lang) => serviceSlugs.map((slug) => ({ lang, slug })));
@@ -18,22 +31,31 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLanguage(lang)) return {};
-  const service = content[lang].services.find((s) => s.slug === slug);
-  if (!service) return {};
+  const local = content[lang].services.find((s) => s.slug === slug);
+  const remote = local ? null : await fetchBackendService(slug);
+  const title = local?.title ?? remote?.seoTitle ?? remote?.title;
+  const description =
+    local ? local.short + " " + local.long.split(". ")[0] + "." : remote?.metaDescription ?? remote?.desc;
+  if (!title) return {};
   return pageMetadata({
     lang,
     path: `/service/${slug}`,
-    title: service.title,
-    description: service.short + " " + service.long.split(". ")[0] + ".",
+    title,
+    description: description || "",
   });
 }
 
 export default async function ServicePage({ params }: { params: Params }) {
   const { lang, slug } = await params;
-  if (!isLanguage(lang) || !isSlug(slug)) notFound();
+  if (!isLanguage(lang)) notFound();
   const c = content[lang];
-  const service = c.services.find((s) => s.slug === slug);
-  if (!service) notFound();
+  const local = c.services.find((s) => s.slug === slug);
+  const remote = local ? null : await fetchBackendService(slug);
+  if (!local && !remote) notFound();
+
+  const title = local?.title ?? remote.title;
+  const longDesc = local?.long ?? remote.detailedContent ?? remote.desc ?? "";
+  const faqs = local?.faqs ?? [];
   const url = absoluteUrl(localePath(lang, `/service/${slug}`));
 
   return (
@@ -43,10 +65,10 @@ export default async function ServicePage({ params }: { params: Params }) {
           {
             "@context": "https://schema.org",
             "@type": "Service",
-            name: service.title,
-            description: service.long,
+            name: title,
+            description: longDesc,
             url,
-            serviceType: service.title,
+            serviceType: title,
             inLanguage: lang,
             provider: { "@type": "Organization", name: site.name, url: site.url },
           },
@@ -61,18 +83,22 @@ export default async function ServicePage({ params }: { params: Params }) {
                 name: c.nav.services,
                 item: absoluteUrl(localePath(lang, "/service")),
               },
-              { "@type": "ListItem", position: 3, name: service.title, item: url },
+              { "@type": "ListItem", position: 3, name: title, item: url },
             ],
           },
-          {
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: service.faqs.map((f) => ({
-              "@type": "Question",
-              name: f.q,
-              acceptedAnswer: { "@type": "Answer", text: f.a },
-            })),
-          },
+          ...(faqs.length > 0
+            ? [
+                {
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: faqs.map((f) => ({
+                    "@type": "Question",
+                    name: f.q,
+                    acceptedAnswer: { "@type": "Answer", text: f.a },
+                  })),
+                },
+              ]
+            : []),
         ]}
       />
       <ServiceDetailView slug={slug} />

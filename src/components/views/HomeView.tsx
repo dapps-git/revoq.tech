@@ -7,6 +7,9 @@ import SeoSection from "@/components/sections/SeoSection";
 import Pillars from "@/components/sections/Pillars";
 import Process from "@/components/sections/Process";
 import Reach from "@/components/sections/Reach";
+import Clients from "@/components/sections/Clients";
+import BlogSection from "@/components/sections/BlogSection";
+import HiringSection from "@/components/sections/HiringSection";
 import Faq from "@/components/sections/Faq";
 import CtaBand from "@/components/sections/CtaBand";
 
@@ -21,7 +24,10 @@ export default function HomeView() {
       <Pillars />
       <Process index="04" />
       <Reach index="05" />
-      <Faq index="06" />
+      <Clients index="06" />
+      <BlogSection index="07" />
+      <HiringSection index="08" />
+      <Faq index="09" />
       <CtaBand />
     </>
   );
